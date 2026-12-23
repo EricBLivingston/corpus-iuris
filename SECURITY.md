@@ -1,10 +1,14 @@
 # Security
 
-Most of this repository is prose, which carries no execution risk of its own. One thing here does.
+Most of this repository is prose, which carries no execution risk of its own. The code under `transforms/` does.
 
 ## What executes
 
-`transforms/codex/src/hooks/corpus_iuris_session_start.py` is installed as a Codex session-start hook: it runs inside your session, on your machine, at your privilege, every time a session begins. It reads your global and project entrypoints, walks their `@import` graph, and injects the result into the session's context. It is fail-closed by design: the loader injects nothing rather than injecting part of the canon.
+The harness loaders under `transforms/*/src/`, and their tests.
+
+`transforms/codex/src/hooks/corpus_iuris_session_start.py` is installed as a Codex session-start hook: it runs inside your session, on your machine, at your privilege, every time a session begins. It reads your global and project entrypoints, walks their `@import` graph, and injects the result into the session's context. Containment is by path: each import path must lie inside its corpus root once `..` is normalized away, and a symlink placed inside that root is followed wherever it points. In a project you have trusted, that includes symlinks the checkout ships, so its canon can draw any file you can read into the context. It is fail-closed by design: the loader injects nothing rather than injecting part of the canon.
+
+`transforms/pi/src/extensions/corpus-iuris/` is installed as a pi extension: it runs inside pi, on your machine, at your privilege, in every session and every subagent. It injects canon under the same containment and fail-closed rules, a trusted project's coming from its `.pi/` or `.claude/` directory. It also imports the subagent example bundled with your pi release, which starts further `pi` processes at your privilege. The model may direct one to an agent definition the checkout ships in `.pi/agents/`. A confirmation precedes it only in an interactive session, only where the model leaves it on, and only where pi does not report the project trusted, which it also does for a checkout it had nothing to ask about. `CORPUS_IURIS=off` withholds the canon; the extension and its `subagent` tool still load.
 
 ## Supported versions
 

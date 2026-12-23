@@ -94,6 +94,50 @@ def test_canon_outside_corpus_root_is_accepted_and_escaping_import_is_rejected(
         build_fixture_context(hook_module, codex_home)
 
 
+def test_symlinks_inside_the_corpus_root_are_followed(hook_module, tmp_path):
+    codex_home = tmp_path / "codex-home"
+    corpus_dir = codex_home / "corpus"
+    outside = tmp_path / "elsewhere"
+    write_text(outside / "instance.md", "@import sibling.md\n")
+    write_text(outside / "shared" / "leaf.md", "from a linked directory\n")
+    write_text(corpus_dir / "rules" / "sibling.md", "beside the link\n")
+    (corpus_dir / "rules" / "instance.md").symlink_to(outside / "instance.md")
+    (corpus_dir / "shared").symlink_to(outside / "shared", target_is_directory=True)
+    write_text(codex_home / "canon.md", "@import corpus/rules/instance.md\n@import corpus/shared/leaf.md\n")
+
+    context = build_fixture_context(hook_module, codex_home)
+
+    assert "beside the link" in context
+    assert "from a linked directory" in context
+
+
+def test_parent_segments_cannot_escape_through_a_symlinked_directory(hook_module, tmp_path):
+    codex_home = tmp_path / "codex-home"
+    corpus_dir = codex_home / "corpus"
+    corpus_dir.mkdir(parents=True)
+    write_text(tmp_path / "elsewhere" / "secret.md", "must never load\n")
+    (tmp_path / "elsewhere" / "shared").mkdir()
+    (corpus_dir / "shared").symlink_to(tmp_path / "elsewhere" / "shared", target_is_directory=True)
+    write_text(codex_home / "canon.md", "@import corpus/shared/../secret.md\n")
+
+    with pytest.raises(hook_module.CanonError, match="missing import target"):
+        build_fixture_context(hook_module, codex_home)
+
+
+def test_symlinked_corpus_directory_is_the_corpus_root(hook_module, tmp_path):
+    codex_home = tmp_path / "codex-home"
+    write_text(tmp_path / "real-corpus" / "rules" / "ius.md", "admitted doctrine\n")
+    codex_home.mkdir()
+    (codex_home / "corpus").symlink_to(tmp_path / "real-corpus", target_is_directory=True)
+    linked_home = tmp_path / "linked-home"
+    linked_home.symlink_to(codex_home, target_is_directory=True)
+
+    for canon in ("@import corpus/rules/ius.md\n", "@import ../real-corpus/rules/ius.md\n"):
+        write_text(codex_home / "canon.md", canon)
+        for home in (codex_home, linked_home):
+            assert "admitted doctrine" in build_fixture_context(hook_module, home)
+
+
 @pytest.mark.parametrize(
     ("canon", "extra_files", "message"),
     [
@@ -441,8 +485,7 @@ def test_admitted_canon_rejection_sends_warning_and_notice(
         session.canon.unlink()
         session.canon.symlink_to(outside)
     elif rejection == "invalid-import":
-        (session.canon.parent / "outside.md").symlink_to(outside)
-        write_text(session.canon, "@import outside.md\n")
+        write_text(session.canon, "@import ../../other-docs/canon.md\n")
     elif rejection == "malformed":
         write_text(session.canon, "@import\n")
     elif rejection == "early-global":
@@ -457,6 +500,18 @@ def test_admitted_canon_rejection_sends_warning_and_notice(
     assert "project provision" not in context
     assert "external inert fixture" not in context
     assert str(outside) not in context
+
+
+def test_symlinked_import_is_followed_in_project_canon(project_session: ProjectSession) -> None:
+    session = project_session
+    write_text(session.config, saved_entry(session.root, "trusted"))
+    outside = write_text(session.root.parent / "other-docs/linked.md", "linked provision\n")
+    (session.canon.parent / "linked.md").symlink_to(outside)
+    write_text(session.canon, "@import linked.md\n")
+
+    context = additional_context(run_project_hook(session, cwd=str(session.workdir)))
+
+    assert "linked provision" in context
 
 
 def test_notice_is_delivered_with_empty_global_canon(project_session: ProjectSession) -> None:

@@ -1,0 +1,34 @@
+---
+name: implement
+description: "Builds from one implementation plan by driving the analyze, code, review, test cycle until review passes and tests are green. Takes a single plan file, or a plan already in the conversation."
+---
+
+# Implement Command
+
+Execute an implementation plan through the `writing-code` skill.
+
+## Establish the plan, execute it, report
+
+1. **Establish Plan**
+   - Read the plan file if provided, or use conversation context
+   - Set `{Plan Folder}` = absolute path of the directory containing the plan file
+   - A conversation-borne plan has no such directory: ask the user for the destination folder and confirm it before proceeding
+
+2. **Execute the plan via the `writing-code` skill**
+
+   Notes:
+
+   - The coder must update the plan file's Deviations section before invoking the reviewer.
+   - The reviewer also verifies Deviations was filled and that ACs have verifier hints.
+   - `governing-work` documents when holding the produced work to the plan's charter earns a governor dispatch, and the routing of its verdict.
+
+3. **Completion Report**
+
+   Write the implementation report to `{Plan Folder}/Phase-N-Implementation-Report.md` when the plan file is `Phase-N.md`, else `{Plan Folder}/Implementation-Report.md`. Include:
+
+   - Files modified/created with brief descriptions
+   - Confirmation all plan items completed
+   - Deviations from plan (with justification)
+   - Test results and coverage metrics (if available)
+   - Suggested next steps
+   - Known issues or technical debt introduced

@@ -1,8 +1,8 @@
 name: test
 
-# The one executable thing published here is the Codex session-start hook, which runs
-# inside an adopter's session at their privilege. Its suite is the only gate that can
-# say so before they install it, so it runs on every push and every pull request.
+# The executable things published here are the harness loaders under transforms/*/src/,
+# which run inside an adopter's session at their privilege. Their suites are the only gate
+# that can say so before they are installed, so they run on every push and pull request.
 
 on:
   push:
@@ -38,3 +38,22 @@ jobs:
       - run: python -m pip install --upgrade pip pytest
 
       - run: python -m pytest transforms/codex/src/hooks/tests -q
+
+  node:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["22", "24"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      # Unpinned, so that a pi release the extension cannot follow fails here.
+      - run: npm install -g @earendil-works/pi-coding-agent
+
+      - run: node --test transforms/pi/src/extensions/tests/*.test.ts

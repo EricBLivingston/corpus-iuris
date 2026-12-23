@@ -60,3 +60,9 @@ See `transforms/codex/README.md` for the rest: installing and registering the lo
 Grok scans its own folders and those of Claude, depending on how the various `compat.claude.*` settings are configured. Curate those settings and the file placement together, so that the intended files are resident and each is loaded once.
 
 See `transforms/grok/README.md` for the rest: the cells and the scenarios they select, the shadowing rules where a name exists on both harnesses, the discovery paths, and the Grok destination for each published piece.
+
+## On pi
+
+Pi auto-loads no rules directory. A rule becomes resident when `canon.md` authorizes its import, and the extension the package ships reads that file to learn what to pull into a session. Skills and agent definitions are resident by placement.
+
+See `transforms/pi/README.md` for the rest: the pi destination for each published piece, the canon entrypoint, project canon, and the switch that turns the corpus off.

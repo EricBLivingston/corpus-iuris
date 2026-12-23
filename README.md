@@ -4,7 +4,7 @@
 
 ![Corpus Iuris: the three goals, the four instruments, and the Spec-Driven Development layer](docs/diagrams/framework-overview.svg)
 
-This repository contains my own "Body of Rules" for directing agentic work, in three parts: a lexicon and a structure that make a rule stand out from the background and resolve to a single defining site, a Spec-Driven Development pipeline that turns a request into phased work, and a production chain that executes one phase under a governance apparatus holding every act to the charter the plan files grant. The base is harness-neutral, Claude Code is the harness I run it on, and [`adopting.md`](adopting.md) and the `transforms/` packages carry it to others: a package ships for Codex and one for Grok.
+This repository contains my own "Body of Rules" for directing agentic work, in three parts: a lexicon and a structure that make a rule stand out from the background and resolve to a single defining site, a Spec-Driven Development pipeline that turns a request into phased work, and a production chain that executes one phase under a governance apparatus holding every act to the charter the plan files grant. The base is harness-neutral, Claude Code is the harness I run it on, and [`adopting.md`](adopting.md) and the `transforms/` packages carry it to others, one package per harness.
 
 ## What the corpus is
 
@@ -139,16 +139,17 @@ The rest are conditional on which published parts you take:
 | ---- | ---- |
 | `skills/using-gemini/` | The Gemini CLI (agy). The skill drives that CLI |
 | `skills/using-codex/` | The Codex CLI (codex). The skill drives that CLI |
-| `skills/using-pi/` | pi, a model-agnostic CLI driving OpenRouter models |
+| `skills/using-pi/` | pi, a model-agnostic CLI driving OpenRouter models. |
 | `transforms/codex/` | Codex, and Python 3.11 or newer for the session-start loader; an older interpreter needs the loader modified as `transforms/codex/README.md` states |
 | `transforms/grok/` | Grok, which discovers the agent and command artifacts the package carries |
+| `transforms/pi/` | pi, which loads the extension the package carries |
 | `agents/*.md`, and every command dispatching one | A harness that dispatches subagents by agent type |
 | `commands/phase.md` | A way to move files into a new directory, for the sweep into `plans/<plan>/archive/`, and a text search for the convergence test it runs per identifier |
 | `commands/orchestrate.md` | git and a shell |
 | `commands/finalize.md` | A POSIX shell: `mkdir`, `mv`, and the grep behind the tri-state language check |
 | `agents/knowledge.md` | Nothing. A durable knowledge store is an upgrade, and is not distributed; without one, the agent's own prose makes the project memory file the whole of persistent memory and the curation doctrine applies to it unchanged |
 
-Gemini, Codex and pi are periti in the default installation, engaged one question at a time through their own command-line programs, and each is optional on its own. Codex and Grok are also harnesses, and the `transforms/` packages are what carry the corpus onto them.
+Gemini, Codex and pi are periti in the default installation, engaged one question at a time through their own command-line programs, and each is optional on its own. Each `transforms/` package carries the corpus onto the harness it is named for, which may be one of these periti.
 
 ## License
 

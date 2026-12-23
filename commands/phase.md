@@ -1,7 +1,7 @@
 ---
 description: "Converts the Spec-Driven Development specs into the folder orchestrate consumes: an Overview containing what more than one phase needs, one Phase-X file per phase, superseded specs archived. Takes the plan folder."
 argument-hint: "[plan-folder]"
-model: sonnet
+model: opus
 ---
 
 # Phase Command

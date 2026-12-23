@@ -25,12 +25,12 @@ When a user points Codex at the repository URL, the expected journey is:
 | the instance file, refactored from `src/instance-example.md` | `rules/instance.md` inside that root |
 | the SessionStart loader | wherever the active Codex home registers hooks |
 | each definition in `src/agents/` | where Codex discovers custom agents |
-| each skill directory in `skills/` | `<codex-home>/skills/<name>/` |
+| each selected skill directory in `skills/` | `<codex-home>/skills/<name>/` |
 | each `<name>.md` in `commands/` | `<codex-home>/skills/<name>/SKILL.md` (needs conversion from stand-alone file to skill folder) |
 
 The loader takes the Codex home from `CODEX_HOME`, falling back to the parent of the directory it sits in. Therefore, leaving `CODEX_HOME` unset is correct only where the loader lives one level below the Codex home, as `<codex-home>/hooks/`. Set it explicitly for any other placement: a Codex home resolved one level too high finds no `canon.md` and exits successfully with no output, which is indistinguishable from the empty-canon state below. It takes the corpus root from `CORPUS_IURIS_ROOT`, falling back to `<codex-home>/corpus`. The production root may live wherever the installation chooses; set `CORPUS_IURIS_ROOT` rather than deriving a path from the checkout.
 
-The loader reads `<codex-home>/canon.md` in every session. It looks for `<project-root>/.codex/canon.md` at the nearest checkout root containing `.git`, or in the session directory when there is no checkout. It reads that project canon only when `<codex-home>/config.toml` carries the `trusted` decision Codex saves through its normal trust dialog for that exact checkout. A saved grant or revocation applies at the next matching SessionStart. The project entrypoint and its imports must resolve inside the checkout's own `.codex/` directory.
+The loader reads `<codex-home>/canon.md` in every session. It looks for `<project-root>/.codex/canon.md` at the nearest checkout root containing `.git`, or in the session directory when there is no checkout. It reads that project canon only when `<codex-home>/config.toml` carries the `trusted` decision Codex saves through its normal trust dialog for that exact checkout. A saved grant or revocation applies at the next matching SessionStart. The project entrypoint must resolve inside the checkout's own `.codex/` directory, and each import path must lie inside it; a symlink placed there, to a file or a directory, is followed wherever it points, so trusting a checkout admits whatever its `.codex/` links to.
 
 Codex discovers custom agents at `<codex-home>/agents/*.toml` for a personal installation, or `.codex/agents/*.toml` for one project: one file per agent, and the `name` key inside the file is the identifier rather than the filename. That is Codex's own admission channel: an agent definition takes it instead of a `canon.md` import.
 
@@ -40,13 +40,15 @@ The first cut covers the corpus files this repository publishes: the tree as it 
 
 That set's doctrinal core carries rather than being corrected provision by provision. The upstream refactor moved the harness particulars out of those files and into the instance ambit, so what a Codex installation owes them is not a corrected copy but an instance file naming its own referents; this transform ships an example rather than a filled one. Custom-agent definitions are neither deferred nor authored here: they arrive already transposed, per AGENTS.md § What `src/` holds. Skills are native Codex discovery artifacts: an installation that selects one copies its directory unchanged to `<codex-home>/skills/<name>/`. Every other artifact an admitted source merely names remains a deferred dependency.
 
+Exclude `using-codex` from Codex skill discovery during installation and refresh. Under ※2, Codex invokes its own subagents through the harness. The shared skill is for other harnesses that engage Codex as a peritus. If the adoption ledger identifies an existing copy, propose removing it from discovery through `AGENTS.md` § Touching live Codex configuration.
+
 ## Why the bootstrap is safe
 
 Install and register the user-level SessionStart loader before admitting any doctrine. With empty or absent global canon and a confirmed absent project canon, the loader exits successfully without output. For a direct check, supply the intended absolute working directory as `cwd` in the hook payload.
 
 Without a saved grant for a known project canon, the loader keeps valid global doctrine and adds an omission notice to the session. A notice can appear by itself when there is no doctrine to inject. The assistant reports the known omission and reason in its first user-facing reply.
 
-A non-empty canon that is malformed, incomplete, cyclic, unreadable, or over budget fails closed, as does one whose imports resolve outside the corpus root: no partial doctrine is injected, and Codex surfaces a warning.
+A non-empty canon that is malformed, incomplete, cyclic, unreadable, or over budget fails closed, as does one with an import path outside the corpus root: no partial doctrine is injected, and Codex surfaces a warning.
 
 ## The baseline stands alone
 

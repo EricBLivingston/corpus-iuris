@@ -206,8 +206,10 @@ def expand_imports(
     path: Path,
     active_stack: tuple[Path, ...],
     depth: int,
-    corpus_root: Path,
+    corpus_roots: tuple[Path, ...],
 ) -> str:
+    """Expand `path`'s imports, containing each by its own path rather than its symlink target."""
+
     expanded_parts: list[str] = []
     active_fence: MarkdownFence | None = None
 
@@ -232,15 +234,17 @@ def expand_imports(
         if depth >= MAX_IMPORT_DEPTH:
             raise CanonError(f"maximum import depth exceeded at `{target}`")
 
+        # Normalized first and opened as normalized, so `..` cannot climb out of a symlinked directory.
+        import_path = Path(os.path.normpath(path.parent / target))
+        if not any(import_path.is_relative_to(root) for root in corpus_roots):
+            raise CanonError(f"import target escapes the corpus root: `{target}`")
         try:
-            resolved_target = (path.parent / target).resolve(strict=True)
+            resolved_target = import_path.resolve(strict=True)
         except FileNotFoundError as error:
             raise CanonError(f"missing import target `{target}`") from error
         except (OSError, RuntimeError, ValueError) as error:
             raise CanonError(f"invalid import target `{target}`") from error
 
-        if not resolved_target.is_relative_to(corpus_root):
-            raise CanonError(f"import target escapes the corpus root: `{target}`")
         if resolved_target in active_stack:
             cycle_start = active_stack.index(resolved_target)
             cycle_paths = (*active_stack[cycle_start:], resolved_target)
@@ -258,10 +262,10 @@ def expand_imports(
         expanded_parts.append(
             expand_imports(
                 imported_text,
-                resolved_target,
+                import_path,
                 (*active_stack, resolved_target),
                 depth + 1,
-                corpus_root,
+                corpus_roots,
             )
         )
 
@@ -309,13 +313,17 @@ def load_canon(corpus_dir: Path, canon_path: Path, *, project: bool = False) -> 
     if not canon_text.strip():
         return ""
 
+    # Every spelling of the root: as configured, under a resolved parent (imports resolve from the entrypoint's
+    # resolved directory), and fully resolved.
     corpus_root = corpus_dir if project else resolve_corpus_root(corpus_dir)
+    lexical_root = Path(os.path.abspath(corpus_dir))
+    corpus_roots = (lexical_root, lexical_root.parent.resolve() / lexical_root.name, corpus_root)
     expanded = expand_imports(
         canon_text,
         resolved_canon,
         (resolved_canon,),
         0,
-        corpus_root,
+        corpus_roots,
     ).strip()
     if not expanded:
         return ""

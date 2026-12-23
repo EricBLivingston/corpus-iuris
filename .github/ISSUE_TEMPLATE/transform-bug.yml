@@ -1,5 +1,5 @@
 name: Transform bug
-description: A defect in the Codex transform, its session-start hook, or the agent transposition.
+description: "A defect in a harness transform: its loader, its transposition, or its adoption sequence."
 title: "[transform] "
 labels: ["bug"]
 body:
@@ -26,7 +26,7 @@ body:
       description: The interpreter the hook was invoked with — `python3 -V`.
       placeholder: "3.12.4"
     validations:
-      required: true
+      required: false
 
   - type: textarea
     id: behaviour

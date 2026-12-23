@@ -10,7 +10,7 @@ Rust 2021 edition+.
 | --- | --- | --- |
 | §rs1 | **Workspace Boundaries** | Shared types and config in a common crate |
 | §rs2 | **Memory Efficiency** | Right string type, shared alias module, fixed-size collections |
-| §rs3 | **Safety and Linting** | Unsafe justification and the Cargo lint table |
+| §rs3 | **Safety and Linting** | Unsafe justification, the Cargo lint table, and the crash-point policy |
 | §rs4 | **Code Quality** | Conventions checklist for idiomatic Rust |
 | §rs5 | **Async Hazards** | Runtime hazards of async code |
 
@@ -22,7 +22,7 @@ Use `#[non_exhaustive]` on public structs/enums in library crates to reserve the
 
 ## §2. YAGNI
 
-A `cfg` gate does not exempt dead code; `#[allow(dead_code)]` stands only beside a worthy `// TODO`.
+A `cfg` gate does not exempt dead code; `#[allow(dead_code)]` carries a `reason` (§rs3) stating the pending use or the structural cause (a module compiled into several crates, each using a subset), which a reviewer or auditor can later re-assess.
 
 ## §3. Explicit Configuration
 
@@ -122,7 +122,7 @@ Fixed-size collections use `Box<[T]>` (16 bytes) over `Vec<T>` (24 bytes) via `.
 
 ## §rs3. Safety and Linting
 
-Lint levels are set in the Cargo `[lints]` table (`[workspace.lints]` with `lints.workspace = true` in each member of a workspace); crate-level lint attributes are not used.
+Lint levels are set in the Cargo `[lints]` table (`[workspace.lints]` with `lints.workspace = true` in each member of a workspace); crate-level lint attributes are not used. A grep over the member manifests gates that each sets the key, since a member without it loses the table.
 
 ```toml
 [lints.rust]
@@ -131,17 +131,25 @@ unsafe_code = "forbid"
 [lints.clippy]
 all = { level = "warn", priority = -1 }
 unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+allow_attributes_without_reason = "deny"
 undocumented_unsafe_blocks = "deny"
 self_named_module_files = "deny"
 ```
 
-- Tests are exempt from `unwrap_used` through `allow-unwrap-in-tests = true` in `clippy.toml`, which covers `#[test]` functions and `#[cfg(test)]` items; an integration-test crate declares its helper modules `#[cfg(test)]`
+- A production `.unwrap()`, `.expect()`, `panic!`, `todo!`, `unimplemented!` or `unreachable!` is a crash by design, so each is a decision made in the open. The sole exception is `#[expect(clippy::<lint>, reason = "<the invariant>")]` on the smallest enclosing statement or item (an attribute on a bare method-chain expression is unsupported). The reason states a guarantee traced to its source. Where the call can be removed, remove it: `try_from(x).unwrap_or(bound)`, `let ... else`, a fallible return
+- Tests are exempt through `allow-unwrap-in-tests`, `allow-expect-in-tests` and `allow-panic-in-tests` set `true` in `clippy.toml`, which cover `#[test]` functions and `#[cfg(test)]` items; `todo`, `unimplemented` and `unreachable` have no test exemption, so a test uses `panic!`. An integration-test crate root carries `#![cfg(test)]`, since its helper functions are neither, and the exemption would otherwise skip them
+- Adopting or changing a lint is proven by a positive control: plant a production violation in each crate (per crate, since a failing dependency stops the build before its dependents), confirm clippy fails on it, restore byte-for-byte
 - Each admitted `unsafe` block has a `// SAFETY:` comment, each `unsafe fn` a `# Safety` doc section, and each `unsafe impl Send`/`Sync` the same justification; whatever of it Miri can execute runs clean under Miri
 - `RUSTFLAGS="-D warnings" cargo clippy --all-targets` passes
 
 ## §rs4. Code Quality
 
-- `Result` and `?` consistently; `.unwrap()` only in tests (enforced by `clippy::unwrap_used`, §rs3); `.expect()` only where failure means a broken invariant
+- `Result` and `?` consistently; crash points as §rs3 admits them
 - A non-`Copy` parameter borrows (`&T`, `&str`, `&[T]`) unless the function keeps it; kept and returned values are owned
 - `TryFrom` over `as` for narrowing; checked or saturating arithmetic on integers from external input
 - No pattern stands in place of a variant of an enum this workspace defines, at any depth of a `match` arm where a sibling arm names a variant in that position, so a new variant fails to compile there

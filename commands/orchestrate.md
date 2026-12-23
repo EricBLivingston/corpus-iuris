@@ -1,7 +1,7 @@
 ---
 description: "Executes a phased plan folder (an Overview plus numbered phase files) end to end as the terminal stage of Spec-Driven Development, driving every phase through the analyze, code, review, test cycle. Takes the folder, optionally a phase to start from."
 argument-hint: "[plan-folder] [starting at Phase X]"
-model: opus
+model: fable
 ---
 
 # Orchestrate Command
